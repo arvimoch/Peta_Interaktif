@@ -163,7 +163,7 @@ aside h3:first-child{margin-top:2px}
   </div></section>
   <section class="view" id="vMat"><div class="page">
     <h2>Matriks 38 KRP berdampak × 5 isu PB paling strategis</h2>
-    <p class="lead">Angka = persentase tapak KRP (panjang ruas, luas zona, atau jumlah titik – identity) yang berada pada kelas rawan layer evidence setiap isu. <b>✓</b> = melewati ambang. Klik sel untuk membuka KRP di peta.</p>
+    <p class="lead">Angka = besaran KRP (panjang ruas km, luas zona ha, atau jumlah titik – identity) yang berada pada kelas rawan layer evidence setiap isu; kecamatan = lokasi bagian rawan terbesar. <b>✓</b> = bagian rawan ≥ ambang (persen terhadap total besaran KRP). Klik sel untuk membuka KRP di peta.</p>
     <div class="flt"><label style="font-size:14px">Ambang ✓ berpengaruh
       <select id="amb"><option>10</option><option selected>20</option><option>30</option><option>40</option><option>50</option></select> %</label>
       <select id="mSort"><option value="n">Urut: jumlah isu ✓</option><option value="s">Urut: skor Penilaian KRP</option><option value="k">Urut: kode KRP</option></select></div>
@@ -218,6 +218,7 @@ const SI = ['I2', 'I3', 'I4', 'I5'];
 let D, AMB = 20, mapReady = false, mapLoaded = false, pendingK = null;
 const ejOf = k => D.EJ.find(x => x.kode === k);
 const BD = () => D.EJ.filter(e => e.bd);
+const amt = (k, v) => { const u = ({l: 'km', a: 'ha', p: 'titik'})[D.META[k].mode]; return u === 'titik' ? `${Math.round(v)} titik` : `${fmt(v, u === 'km' ? 1 : 0)} ${u}`; };
 const nIsu = k => SI.filter(i => D.ISUV[k][i].p >= AMB);
 const catOf = k => { const n = nIsu(k).length; return n >= 3 ? ['p', 'Prioritas kajian lanjut'] : n >= 1 ? ['m', 'Perlu mitigasi spesifik'] : ['g', 'Dampak tidak tampak spasial']; };
 const sosRank = t => /Tinggi/.test(t || '') ? (/Sedang–Tinggi/.test(t) ? 3 : 4) : /Sedang/.test(t || '') ? 2 : t ? 1 : 0;
@@ -309,7 +310,7 @@ function renderMat() {
     ${bd.map(e => { const v = D.ISUV[e.kode], c = catOf(e.kode);
       return `<tr><td style="min-width:260px"><span class="lnk" data-k="${esc(e.kode)}">${esc(short(e.keg, 120))}</span><div class="note" style="margin:2px 0 0">${esc(e.kode)} · ${esc(short(e.lok, 70))}</div></td><td class="c"><b>${e.skor}</b></td><td class="c" style="color:#94a3b8">–</td>
       ${SI.map(i => { const p = v[i].p, on = p >= AMB, col = isuCol(i);
-        return `<td class="mc" data-k="${esc(e.kode)}" style="${on ? `background:${col};color:#fff` : `background:${col}${Math.round(Math.min(p, 100) / 100 * 40 + 8).toString(16).padStart(2, '0')}`}">${on ? '✓ ' : ''}${fmt(p, 0)}%<small>${v[i].kec[0] ? esc(v[i].kec[0][0]) : ''}</small></td>`; }).join('')}
+        return `<td class="mc" data-k="${esc(e.kode)}" style="${on ? `background:${col};color:#fff` : `background:${col}${Math.round(Math.min(p, 100) / 100 * 40 + 8).toString(16).padStart(2, '0')}`}">${on ? '✓ ' : ''}${v[i].v ? amt(e.kode, v[i].v) : '–'}<small>${v[i].kec[0] ? esc(v[i].kec[0][0]) : ''}</small></td>`; }).join('')}
       <td class="c"><b>${nIsu(e.kode).length}</b></td><td><span class="cat ${c[0]}">${c[1]}</span></td></tr>`; }).join('')}
     <tr><td><b>Jumlah KRP ✓</b></td><td></td><td class="c" style="color:#94a3b8">–</td>${SI.map(i => `<td class="c"><b>${tot[i]}</b></td>`).join('')}<td></td><td></td></tr></tbody>`;
     $('matT').querySelectorAll('[data-k]').forEach(a => a.onclick = () => goMap(a.dataset.k));
@@ -345,14 +346,14 @@ function renderKes() {
     <div class="card isuc" style="border-left-color:#64748b"><b>Isu 1 – ${esc(isuNm('I1'))}</b><p>Bersifat tata kelola; tidak diukur secara spasial. Seluruh 38 KRP berdampak bersifat lintas wilayah administrasi sehingga memerlukan koordinasi regional dalam pelaksanaan dan pengendaliannya.</p></div>
     ${perIsu.map(([i, ks, tk]) => `<div class="card isuc" style="border-left-color:${isuCol(i)}"><b>Isu ${i.slice(1)} – ${esc(isuNm(i))}</b>
       <p><b>${ks.length} dari 38</b> KRP berdampak memiliki ≥ ${AMB}% tapak pada kelas rawan isu ini${tk.length ? `, paling banyak di Kec. ${tk.map(esc).join(', ')}` : ''}.</p>
-      <p class="note" style="margin:6px 0 0">Singgungan terbesar: ${ks.slice(0, 3).map(e => `<span class="lnk" data-k="${esc(e.kode)}">${esc(short(e.keg, 60))}</span> (${fmt(D.ISUV[e.kode][i].p, 0)}%)`).join('; ') || '–'}</p></div>`).join('')}
+      <p class="note" style="margin:6px 0 0">Singgungan terbesar: ${ks.slice(0, 3).map(e => `<span class="lnk" data-k="${esc(e.kode)}">${esc(short(e.keg, 60))}</span> (${amt(e.kode, D.ISUV[e.kode][i].v)})`).join('; ') || '–'}</p></div>`).join('')}
   </div>
   <h3>Kesimpulan per KRP berdampak</h3>
   <div class="flt"><button class="btn" id="bXls">Unduh tabel kesimpulan (Excel)</button></div>
   <div class="tw" style="max-height:none"><table class="tbl"><thead><tr><th>Kategori</th><th>KRP</th><th class="c">Skor</th><th>Isu ✓ (≥ ${AMB}%)</th><th>Kecamatan utama</th><th>Risiko sosial</th></tr></thead><tbody>
   ${['p', 'm', 'g'].flatMap(c => cats[c].sort((a, b) => nIsu(b.kode).length - nIsu(a.kode).length || b.skor - a.skor).map(e => { const s = sosMax(e.kode);
     return `<tr><td><span class="cat ${c}">${catOf(e.kode)[1]}</span></td><td style="min-width:240px"><span class="lnk" data-k="${esc(e.kode)}">${esc(short(e.keg, 110))}</span><div class="note" style="margin:2px 0 0">${esc(e.kode)}</div></td><td class="c"><b>${e.skor}</b></td>
-    <td>${nIsu(e.kode).map(i => `<span class="st" style="background:${isuCol(i)};color:#fff;margin:1px">Isu ${i.slice(1)} ${fmt(D.ISUV[e.kode][i].p, 0)}%</span>`).join(' ') || '–'}</td>
+    <td>${nIsu(e.kode).map(i => `<span class="st" style="background:${isuCol(i)};color:#fff;margin:1px">Isu ${i.slice(1)} · ${amt(e.kode, D.ISUV[e.kode][i].v)}</span>`).join(' ') || '–'}</td>
     <td style="font-size:12px">${esc(D.META[e.kode].kec.slice(0, 3).map(x => x[0]).join(', '))}${D.META[e.kode].kec.length > 3 ? ` +${D.META[e.kode].kec.length - 3}` : ''}</td><td>${s ? `<span class="sos ${sosCls(s)}">${esc(s)}</span>` : '–'}</td></tr>`; })).join('')}
   </tbody></table></div>
   <h3>Kecamatan hotspot (KRP berdampak × isu × risiko sosial)</h3>
@@ -370,7 +371,7 @@ function xls() {
     const rows = BD().map(e => { const v = D.ISUV[e.kode], c = catOf(e.kode);
       const r = {Kode: e.kode, 'Program/kegiatan': e.keg, Lokasi: e.lok, 'Skor Penilaian KRP': e.skor};
       ASPS.forEach((a, j) => r[a] = e.s[j] ? 'P' : '-');
-      SI.forEach(i => r[`Isu ${i.slice(1)} (% tapak rawan)`] = v[i].p);
+      SI.forEach(i => r[`Isu ${i.slice(1)} (besaran pada kelas rawan)`] = v[i].v ? amt(e.kode, v[i].v) : '');
       r[`Jumlah isu ≥ ${AMB}%`] = nIsu(e.kode).length; r.Kategori = c[1];
       r['Besaran'] = `${D.META[e.kode].tot} ${({l:'km',a:'ha',p:'titik'})[D.META[e.kode].mode]}`; r['Kecamatan'] = D.META[e.kode].kec.map(x => x[0]).join(', ');
       r['Risiko sosial tertinggi'] = sosMax(e.kode) || '-';
